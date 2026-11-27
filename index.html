@@ -1,0 +1,1655 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAN Party</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Mr+Dafoe&family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --nuit: #05000d;
+    --rose: #ff3fd0;
+    --neon: #ff4fd8;
+    --cyan: #3ff4ff;
+    --soleil: #ffe35a;
+    --texte: #f3e9ff;
+    --discret: #b9a6e0;
+    --f-titre: "Bungee", Impact, sans-serif;
+    --f-script: "Mr Dafoe", cursive;
+    --f-chiffres: "Orbitron", "Courier New", monospace;
+    --f-texte: "Share Tech Mono", "Courier New", monospace;
+    --viseur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%233ff4ff' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 1v8M16 23v8M1 16h8M23 16h8'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ff3fd0'/%3E%3C/svg%3E") 16 16, crosshair;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html { background: #000; }
+  body { background: var(--nuit); }
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    color: var(--texte);
+    font-family: var(--f-texte);
+    font-size: 20px;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: var(--viseur);
+    touch-action: manipulation;
+  }
+
+  #monde { position: fixed; inset: 0; overflow: hidden; }
+  #fond { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  #horizon { position: absolute; left: 0; right: 0; top: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+  #scene { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+
+  /* ── Personnages ── */
+  .perso {
+    position: absolute;
+    left: 0; top: 0;
+    transform-origin: 50% 100%;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .perso img {
+    display: block;
+    height: 400px;
+    width: auto;
+    image-rendering: pixelated;
+    pointer-events: none;
+    filter: drop-shadow(0 0 14px rgba(63, 244, 255, .45));
+    animation: trot var(--pas, .5s) ease-in-out infinite alternate;
+  }
+  @keyframes trot {
+    from { transform: scaleX(var(--sens, 1)) translateY(0) rotate(-2deg); }
+    to   { transform: scaleX(var(--sens, 1)) translateY(-3%) rotate(2deg); }
+  }
+  .perso.geant { top: auto; bottom: 0; }
+  .perso.geant img {
+    height: 100%;
+    animation: none;
+    filter: drop-shadow(0 0 40px rgba(255, 63, 208, .7));
+  }
+
+  /* ── Contenu central ── */
+  .contenu {
+    position: absolute;
+    inset: 0 0 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 1.6vh, 18px);
+    padding: 70px 16px 0;
+    text-align: center;
+    pointer-events: none;
+  }
+  /* Les textes restent sous les héros (#scene, z 3) ; le compte à rebours passe devant eux */
+  .contenu > * { opacity: 0; margin: 0; position: relative; z-index: 2; }
+  body.ouvert .contenu > * { animation: apparait .7s cubic-bezier(.2, .9, .2, 1) forwards; }
+  body.ouvert .contenu > :nth-child(1) { animation-delay: 1.6s; }
+  body.ouvert .contenu > :nth-child(2) { animation-delay: .7s; }
+  body.ouvert .contenu > :nth-child(3) { animation-delay: 1.9s; }
+  body.ouvert .contenu > :nth-child(4) { animation-delay: 2.2s; }
+  body.ouvert .contenu > :nth-child(5) { animation-delay: 2.35s; }
+  body.ouvert .contenu > :nth-child(6) { animation-delay: 2.6s; }
+  body.ouvert .contenu > :nth-child(7) { animation-delay: 2.8s; }
+  body.ouvert .contenu > :nth-child(8) { animation-delay: 3s; }
+  @keyframes apparait {
+    from { opacity: 0; transform: translateY(24px) scale(.9); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .surtitre {
+    z-index: 3 !important;
+    margin-bottom: -.55em !important;
+    font-family: var(--f-script);
+    font-size: clamp(34px, 6vw, 70px);
+    line-height: 1;
+    color: #ffd0f5;
+    rotate: -6deg;
+    text-shadow: 0 0 6px var(--neon), 0 0 16px var(--neon), 0 0 34px var(--rose);
+  }
+
+  h1 {
+    font-family: var(--f-titre);
+    font-weight: 400;
+    font-size: clamp(44px, min(13vw, 17vh), 160px);
+    line-height: 1.05;
+    letter-spacing: .02em;
+    transform: skewX(-9deg);
+    filter: drop-shadow(0 .05em 0 #2a0a55) drop-shadow(0 .09em 0 #12002a) drop-shadow(0 0 .35em rgba(255, 63, 208, .55));
+  }
+  h1 .lettre {
+    display: inline-block;
+    white-space: pre;
+    opacity: 0;
+    background: linear-gradient(180deg, #ffffff 0%, #bdf2ff 30%, #4d8bd8 48%, #1a0b4d 50%, #ff7ad9 53%, #ffd6f5 78%, #ffffff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  body.ouvert h1 .lettre {
+    animation:
+      tombe .55s cubic-bezier(.3, 1.7, .5, 1) forwards,
+      vague 2.6s ease-in-out infinite;
+    animation-delay: calc(.7s + var(--i) * 60ms), calc(1.6s + var(--i) * 110ms);
+  }
+  @keyframes tombe {
+    from { opacity: 0; transform: translateY(-1.4em) scale(2.2) rotate(-20deg); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes vague {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 0 -.07em; }
+  }
+  h1.glitch { animation: glitch .32s steps(2) 1 !important; }
+  @keyframes glitch {
+    0%   { transform: skewX(-9deg) translate(6px, 0); filter: drop-shadow(5px 0 0 #0ff) drop-shadow(-5px 0 0 #f0f); clip-path: inset(10% 0 45% 0); }
+    33%  { transform: skewX(-18deg) translate(-8px, 2px); filter: drop-shadow(-6px 0 0 #0ff) drop-shadow(6px 0 0 #f0f); clip-path: inset(50% 0 5% 0); }
+    66%  { transform: skewX(-4deg) translate(3px, -2px); filter: drop-shadow(3px 0 0 #ff0) drop-shadow(-3px 0 0 #0ff); clip-path: none; }
+    100% { transform: skewX(-9deg); }
+  }
+
+  .sous-titre {
+    font-size: clamp(18px, 2.6vw, 28px);
+    letter-spacing: .06em;
+    text-shadow: 0 0 10px #000, 0 2px 0 #000;
+  }
+
+  .libelle {
+    font-family: var(--f-chiffres);
+    font-weight: 700;
+    font-size: clamp(11px, 1.5vw, 15px);
+    letter-spacing: .5em;
+    text-indent: .5em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan);
+  }
+
+  .compte {
+    display: flex;
+    gap: clamp(6px, 1.6vw, 18px);
+    z-index: 4 !important;      /* au-dessus des héros */
+    pointer-events: auto;       /* on ne peut pas tirer à travers */
+  }
+  /* Arrive du fond de l'horizon, ralentit et se pose */
+  body.ouvert .contenu > #compte {
+    animation: arrivee var(--arrivee-duree, 5.5s) cubic-bezier(.15, .75, .25, 1) var(--arrivee-delai, 1.6s) both;
+  }
+  @keyframes arrivee {
+    0%   { opacity: 0; transform: perspective(500px) translateZ(-12000px); filter: blur(2px) brightness(2.5); }
+    12%  { opacity: 1; }
+    100% { opacity: 1; transform: perspective(500px) translateZ(0); filter: none; }
+  }
+  .compte > div {
+    min-width: clamp(70px, 17vw, 140px);
+    padding: clamp(8px, 1.4vh, 14px) 6px clamp(6px, 1vh, 10px);
+    background: linear-gradient(180deg, #2a0852, #08001a);
+    border: 2px solid var(--cyan);
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+    box-shadow: inset 0 0 18px rgba(63, 244, 255, .35);
+  }
+  .compte b {
+    display: block;
+    font-family: var(--f-chiffres);
+    font-weight: 900;
+    font-size: clamp(26px, min(6.5vw, 8vh), 66px);
+    line-height: 1.1;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 8px var(--cyan), 0 0 22px rgba(63, 244, 255, .6);
+  }
+  .compte b.tic { animation: tic .4s steps(4) 1; }
+  @keyframes tic {
+    0%   { transform: translateY(-8px) skewX(-12deg); text-shadow: 5px 0 #f0f, -5px 0 #0ff; }
+    50%  { transform: translateY(2px); text-shadow: -3px 0 #f0f, 3px 0 #0ff; }
+    100% { transform: none; }
+  }
+  .compte span {
+    font-size: clamp(12px, 1.6vw, 16px);
+    color: var(--neon);
+    text-transform: uppercase;
+    letter-spacing: .2em;
+  }
+  .compte.fini {
+    font-family: var(--f-titre);
+    font-size: clamp(28px, 6vw, 70px);
+    color: var(--soleil);
+    text-shadow: 0 0 20px var(--rose), 0 4px 0 #2a0a55;
+    animation: apparait .7s forwards, battement .5s ease-in-out infinite alternate !important;
+  }
+  @keyframes battement { to { scale: 1.08; } }
+
+  .date {
+    font-size: clamp(18px, 2.6vw, 28px);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--soleil);
+    text-shadow: 0 2px 0 #000, 0 0 6px #000, 0 0 14px rgba(40, 0, 60, .9);
+  }
+  .date #lieu { display: block; font-size: .8em; color: var(--texte); }
+
+  .message {
+    max-width: 32em;
+    font-size: clamp(16px, 2vw, 21px);
+    color: var(--discret);
+    text-shadow: 0 0 8px #000, 0 2px 0 #000;
+  }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+
+  button {
+    font-family: var(--f-chiffres);
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    pointer-events: auto;
+    color: var(--cyan);
+    background: rgba(8, 0, 24, .75);
+    border: 2px solid var(--cyan);
+    padding: 12px 18px;
+    font-size: clamp(11px, 1.4vw, 14px);
+    text-shadow: 0 0 8px var(--cyan);
+    box-shadow: 0 0 14px rgba(63, 244, 255, .4), inset 0 0 10px rgba(63, 244, 255, .25);
+    transition: background .15s, color .15s, transform .08s;
+  }
+  button:hover { background: var(--cyan); color: var(--nuit); text-shadow: none; }
+  button:active { transform: scale(.95); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+  #hyper {
+    color: #1a0030;
+    background: linear-gradient(90deg, var(--soleil), var(--rose), var(--cyan), var(--soleil));
+    background-size: 300% 100%;
+    border-color: #fff;
+    text-shadow: none;
+    font-weight: 900;
+    animation: arc-bouton 1.2s linear infinite, vibre .15s linear infinite;
+  }
+  body.ouvert .contenu > .actions { pointer-events: none; }
+  @keyframes arc-bouton { to { background-position: 300% 0; } }
+  @keyframes vibre { 50% { translate: 1px -1px; } }
+
+  /* ── HUD ── */
+  .hud {
+    position: fixed;
+    top: 14px; left: 16px;
+    z-index: 7;
+    display: grid;
+    gap: 4px;
+    font-family: var(--f-chiffres);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .6s 1.5s;
+  }
+  body.ouvert .hud { opacity: 1; }
+  .hud span { font-size: 10px; letter-spacing: .3em; color: var(--neon); margin-right: 8px; }
+  .hud b { font-weight: 900; font-size: clamp(14px, 2vw, 20px); color: #fff; text-shadow: 0 0 8px var(--cyan); font-variant-numeric: tabular-nums; }
+  .hud .record b { font-size: 12px; color: var(--discret); text-shadow: none; }
+  #combo {
+    font-weight: 900;
+    font-size: clamp(16px, 2.6vw, 26px);
+    color: var(--soleil);
+    text-shadow: 0 0 12px var(--rose);
+  }
+  #combo.pop { animation: pop .25s ease-out; }
+  @keyframes pop { from { scale: 1.6; rotate: -8deg; } }
+
+  #son {
+    position: fixed;
+    top: 14px; right: 16px;
+    z-index: 7;
+    padding: 9px 12px;
+    font-size: 11px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .6s 1.5s;
+  }
+  body.ouvert #son { opacity: 1; visibility: visible; }
+  #son.coupe { color: var(--discret); border-color: var(--discret); box-shadow: none; text-shadow: none; }
+
+  .bas {
+    position: fixed;
+    left: 50%; bottom: 14px;
+    z-index: 7;
+    width: min(520px, calc(100% - 32px));
+    translate: -50% 0;
+    padding: 8px 14px 10px;
+    text-align: center;
+    background: rgba(5, 0, 13, .72);
+    border: 1px solid rgba(255, 63, 208, .5);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1s 3.2s;
+  }
+  body.ouvert .bas { opacity: 1; }
+  .bas p { margin: 4px 0 0; font-size: clamp(13px, 1.6vw, 16px); color: var(--discret); }
+  .etiquette-score {
+    margin: 0 0 4px !important;
+    font-family: var(--f-chiffres);
+    font-weight: 700;
+    font-size: clamp(10px, 1.3vw, 13px) !important;
+    letter-spacing: .15em;
+    color: var(--soleil) !important;
+  }
+  .jauge.objectif { height: 12px; margin-bottom: 8px; border-color: rgba(255, 227, 90, .7); }
+  .jauge.objectif i {
+    background: linear-gradient(90deg, #ff8a00, var(--soleil), #fff6c0);
+    box-shadow: 0 0 12px var(--soleil);
+  }
+  body.hyper #jauge { transition: none; }
+  .jauge { height: 8px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(63, 244, 255, .5); }
+  .jauge i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--rose), var(--soleil));
+    box-shadow: 0 0 10px var(--rose);
+    transition: width .3s;
+  }
+
+  /* ── Hyperdrive ── */
+  body.hyper #monde { animation: roulis 5s ease-in-out infinite, arc-en-ciel 2.4s linear infinite; }
+  @keyframes roulis {
+    0%, 100% { rotate: calc(var(--roulis, 4deg) * -1); scale: 1.14; }
+    50%      { rotate: var(--roulis, 4deg); scale: 1.14; }
+  }
+  @keyframes arc-en-ciel { to { filter: hue-rotate(360deg) saturate(1.4); } }
+  #bandeau {
+    position: fixed;
+    left: -10%; right: -10%; top: 50%;
+    z-index: 4;
+    overflow: hidden;
+    rotate: -7deg;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .6s;
+  }
+  body.hyper #bandeau { opacity: .22; }
+  #bandeau span {
+    display: inline-block;
+    white-space: nowrap;
+    font-family: var(--f-titre);
+    font-size: clamp(60px, 14vw, 200px);
+    color: transparent;
+    -webkit-text-stroke: 2px #fff;
+    animation: defile 4s linear infinite;
+  }
+  @keyframes defile { to { transform: translateX(-50%); } }
+  /* ── Surprise : neige, extinction de la télé ── */
+  #neige {
+    position: fixed;
+    inset: 0;
+    z-index: 11;
+    width: 100%; height: 100%;
+    display: none;
+    image-rendering: pixelated;
+    opacity: .88;
+  }
+  body.neige #neige { display: block; }
+  body.coupe .contenu, body.coupe .hud, body.coupe .bas, body.coupe #son { pointer-events: none; }
+  body.coupe .perso { pointer-events: none; }
+  body.eteint > :not(#ecran-fin) { visibility: hidden !important; }
+  #ecran-fin {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 16px;
+    background: #000;
+    text-align: center;
+  }
+  body.eteint #ecran-fin { display: flex; }
+  .remanence {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 10px; height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 20px 8px rgba(200, 230, 255, .8), 0 0 60px 20px rgba(120, 160, 255, .35);
+    opacity: 0;
+  }
+  body.eteint .remanence { animation: remanence 3s ease-out forwards; }
+  @keyframes remanence {
+    0%   { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(.2); }
+  }
+  /* Silhouette qui apparaît lentement dans le noir */
+  #silhouette {
+    position: absolute;
+    left: 50%; bottom: 0;
+    height: calc(var(--sil-taille, .88) * 100vh);
+    max-width: 100vw;
+    aspect-ratio: 2 / 3;
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    isolation: isolate;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #silhouette::before {                       /* contre-jour */
+    content: "";
+    position: absolute;
+    inset: -15% -70% 5%;
+    z-index: -1;
+    background: radial-gradient(ellipse 50% 45% at 50% 38%,
+      rgba(80, 65, 150, var(--contre-jour, .45)),
+      rgba(35, 25, 75, calc(var(--contre-jour, .45) * .4)) 45%,
+      transparent 75%);
+  }
+  #silhouette svg, #silhouette img {
+    display: block;
+    width: 100%; height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+  #silhouette img.sombre { filter: brightness(0) drop-shadow(0 0 1px rgba(150, 140, 220, .35)); }
+  body.eteint #silhouette {
+    animation:
+      silhouette var(--sil-duree, 6s) cubic-bezier(.4, 0, .6, 1) var(--sil-delai, 2s) forwards,
+      respire 7s ease-in-out var(--sil-delai, 2s) infinite;
+  }
+  @keyframes silhouette {
+    0%   { opacity: 0; filter: blur(8px); }
+    100% { opacity: var(--sil-opacite, .95); filter: blur(0); }
+  }
+  @keyframes respire {
+    0%, 100% { scale: 1; }
+    50%      { scale: 1.012 1.018; }
+  }
+  body.eteint #silhouette > * { animation: vacille 9s steps(1) var(--sil-delai, 2s) infinite; }
+  @keyframes vacille {
+    0%, 91%, 93%, 96%, 100% { opacity: 1; }
+    92% { opacity: .35; }
+    95% { opacity: .6; }
+  }
+  #silhouette .yeux { opacity: 0; }
+  body.eteint #silhouette .yeux { animation: yeux 8s ease-in-out var(--yeux-delai, 8s) infinite; }
+  @keyframes yeux {
+    0%       { opacity: 0; }
+    12%, 80% { opacity: .9; }
+    83%      { opacity: 0; }                  /* clignement */
+    86%, 94% { opacity: .9; }
+    100%     { opacity: 0; }
+  }
+  #fin-texte, #rallumer { position: relative; z-index: 2; }
+
+  #fin-texte {
+    margin: 0;
+    font-family: var(--f-chiffres);
+    font-size: clamp(14px, 2.4vw, 22px);
+    letter-spacing: .3em;
+    color: rgba(255, 255, 255, .55);
+  }
+  #fin-texte:empty { display: none; }
+  #rallumer { animation: apparait .8s ease-out; }
+
+  /* ── Effet CRT ── */
+  #crt {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(to bottom, rgba(0, 0, 0, var(--crt, .2)) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .6) 100%);
+  }
+  #flash { position: fixed; inset: 0; z-index: 8; background: #fff; opacity: 0; pointer-events: none; }
+
+  /* ── Écran INSERT COIN ── */
+  #intro {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    background:
+      radial-gradient(ellipse at center, rgba(70, 10, 110, .55), transparent 70%),
+      var(--nuit);
+    transition: opacity .4s, visibility .4s;
+  }
+  body.ouvert #intro { opacity: 0; visibility: hidden; }
+  .piece {
+    display: grid;
+    place-items: center;
+    width: 92px; height: 92px;
+    border-radius: 50%;
+    font-family: var(--f-titre);
+    font-size: 40px;
+    color: #a86a00;
+    background: radial-gradient(circle at 35% 30%, #fff8c0, #ffc400 45%, #b37400 100%);
+    box-shadow: inset 0 0 0 6px #e0a000, 0 0 40px rgba(255, 200, 0, .55);
+    animation: tourne 1.4s linear infinite;
+  }
+  @keyframes tourne { to { transform: rotateY(360deg); } }
+  #intro h2 {
+    margin: 0;
+    font-family: var(--f-titre);
+    font-weight: 400;
+    font-size: clamp(26px, 8.5vw, 96px);
+    color: var(--neon);
+    text-shadow: 0 0 12px var(--rose), 0 0 40px var(--rose);
+    animation: clignote 1s steps(2) infinite;
+  }
+  @keyframes clignote { 50% { opacity: .3; } }
+  #intro small { color: var(--discret); font-size: 16px; letter-spacing: .1em; }
+  #entrer { font-size: clamp(12px, 2vw, 16px); padding: 14px 22px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    body.hyper #monde { animation: arc-en-ciel 6s linear infinite; }
+    #hyper { animation: arc-bouton 2s linear infinite; }
+    h1 .lettre, #intro h2, .piece { animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="monde">
+  <canvas id="fond" aria-hidden="true"></canvas>
+  <div id="horizon" aria-hidden="true"></div>
+
+  <main class="contenu">
+    <p class="surtitre" id="surtitre"></p>
+    <h1 id="titre"></h1>
+    <p class="sous-titre" id="sous-titre"></p>
+    <p class="libelle" id="libelle">Lancement dans</p>
+    <div class="compte" id="compte" role="timer">
+      <div><b id="c-j">--</b><span>jours</span></div>
+      <div><b id="c-h">--</b><span>heures</span></div>
+      <div><b id="c-m">--</b><span>min</span></div>
+      <div><b id="c-s">--</b><span>sec</span></div>
+    </div>
+    <p class="date"><span id="date"></span><span id="lieu"></span></p>
+    <p class="message" id="message"></p>
+    <div class="actions">
+      <button id="hyper" type="button" hidden>⚡ Hyperdrive ⚡</button>
+    </div>
+  </main>
+
+  <div id="scene" aria-hidden="true"></div>
+</div>
+
+<div id="bandeau" aria-hidden="true"><span></span></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="hud" aria-live="polite">
+  <div><span>SCORE</span><b id="score">0000000</b></div>
+  <div class="record"><span>RECORD</span><b id="record">0000000</b></div>
+  <div id="combo" hidden></div>
+</div>
+<button id="son" type="button" aria-pressed="true">♪ Son</button>
+
+<div class="bas">
+  <p id="score-texte" class="etiquette-score"></p>
+  <div class="jauge objectif"><i id="jauge-score"></i></div>
+  <div class="jauge" id="jauge-cadre"><i id="jauge"></i></div>
+  <p id="bas-texte"></p>
+</div>
+
+<div id="flash"></div>
+<div id="crt"></div>
+<canvas id="neige" aria-hidden="true"></canvas>
+<div id="ecran-fin">
+  <i class="remanence" aria-hidden="true"></i>
+  <div id="silhouette" aria-hidden="true"></div>
+  <p id="fin-texte"></p>
+  <button id="rallumer" type="button" hidden>↻ Rallumer la télé</button>
+</div>
+
+<div id="intro">
+  <div class="piece" aria-hidden="true">1</div>
+  <h2 id="intro-titre">INSERT COIN</h2>
+  <button id="entrer" type="button">▶ Lancer la partie</button>
+  <small id="intro-note">avec le son, c'est mieux</small>
+</div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const C = window.CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const hasard = (a, b) => a + Math.random() * (b - a);
+  const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+  const deux = (n) => String(n).padStart(2, "0");
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const monde = $("monde");
+  let ouvert = false;
+
+  // ───────── Lecture de la config ─────────
+  // G("groupe", "cle", défaut) : réglage d'un groupe de config.js, sinon la valeur par défaut
+  const G = (groupe, cle, def) => (C[groupe] && C[groupe][cle] !== undefined ? C[groupe][cle] : def);
+  // T("cle", défaut, {var}) : texte du groupe "textes", avec {var} remplacés
+  const T = (cle, def, vars = {}) => String(G("textes", cle, def)).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  // Valeur au hasard dans un intervalle [min, max] de la config (ou nombre fixe)
+  const auHasard = (groupe, cle, def) => {
+    const v = G(groupe, cle, def);
+    return Array.isArray(v) ? hasard(v[0], v[1] ?? v[0]) : Number(v);
+  };
+  const COUL = C.couleurs || {};
+  const coul = (cle, def) => COUL[cle] ?? def;
+
+  const racine = document.documentElement.style;
+  for (const k of ["rose", "neon", "cyan", "soleil", "texte", "discret", "nuit"]) {
+    if (typeof COUL[k] === "string") racine.setProperty("--" + k, COUL[k]);
+  }
+  racine.setProperty("--arrivee-duree", G("compte", "arriveeDuree", 5.5) + "s");
+  racine.setProperty("--arrivee-delai", G("compte", "arriveeDelai", 1.6) + "s");
+  racine.setProperty("--crt", G("effets", "crt", .2));
+  racine.setProperty("--roulis", G("hyperdrive", "rotation", 4) + "deg");
+  if (!G("compte", "devantLesHeros", true)) $("compte").style.setProperty("z-index", "2", "important");
+
+  // ───────── Textes ─────────
+  $("libelle").textContent = T("lancement", "Lancement dans");
+  const unites = G("textes", "unites", ["jours", "heures", "min", "sec"]);
+  document.querySelectorAll(".compte span").forEach((s, i) => { if (unites[i]) s.textContent = unites[i]; });
+  $("hyper").textContent = T("hyperdrive", "⚡ Hyperdrive ⚡");
+  $("rallumer").textContent = T("rallumer", "↻ Rallumer la télé");
+  $("fin-texte").textContent = T("finTexte", "");
+
+  // ───────── Silhouette de la fin ─────────
+  (function preparerSilhouette() {
+    const sil = $("silhouette");
+    if (!G("fin", "afficherSilhouette", true)) { sil.remove(); return; }
+    const delai = Math.max(0, G("fin", "silhouetteDelai", 2));
+    const duree = Math.max(.1, G("fin", "silhouetteApparition", 6));
+    sil.style.setProperty("--sil-delai", delai + "s");
+    sil.style.setProperty("--sil-duree", duree + "s");
+    sil.style.setProperty("--yeux-delai", delai + duree * .8 + "s");
+    sil.style.setProperty("--sil-opacite", G("fin", "silhouetteOpacite", .95));
+    sil.style.setProperty("--sil-taille", borne(G("fin", "silhouetteTaille", .88), .2, 1.2));
+    sil.style.setProperty("--contre-jour", G("fin", "contreJour", .45));
+
+    const fichier = G("fin", "silhouette", "");
+    if (fichier) {
+      const img = document.createElement("img");
+      img.src = "assets/" + encodeURIComponent(fichier);
+      img.alt = "";
+      if (G("fin", "silhouetteSombre", true)) img.className = "sombre";
+      sil.appendChild(img);
+      return;
+    }
+    // Silhouette générée : une grande figure encapuchonnée, à peine soulignée par le contre-jour
+    const yeux = G("fin", "yeux", true) ? `
+      <g class="yeux" filter="url(#flou-yeux)">
+        <ellipse cx="183" cy="178" rx="7" ry="3.2" fill="#d8dcff"/>
+        <ellipse cx="217" cy="178" rx="7" ry="3.2" fill="#d8dcff"/>
+      </g>` : "";
+    sil.innerHTML = `
+      <svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bord" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9d92e0" stop-opacity=".55"/>
+            <stop offset=".5" stop-color="#6a5fb0" stop-opacity=".25"/>
+            <stop offset="1" stop-color="#3a3070" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="flou-yeux" x="-50%" y="-200%" width="200%" height="500%">
+            <feGaussianBlur stdDeviation="2.2"/>
+          </filter>
+        </defs>
+        <path fill="#030206" stroke="url(#bord)" stroke-width="2.5" d="
+          M200 20
+          C184 30 156 44 140 74
+          C122 106 112 146 114 186
+          C115 218 122 246 132 268
+          C116 278 96 288 78 302
+          C50 326 36 366 28 424
+          C20 482 12 540 4 600
+          L396 600
+          C388 540 380 482 372 424
+          C364 366 350 326 322 302
+          C304 288 284 278 268 268
+          C278 246 285 218 286 186
+          C288 146 278 106 260 74
+          C244 44 216 30 200 20 Z"/>
+        <path fill="#000" d="
+          M200 118
+          C178 118 160 136 158 168
+          C157 196 168 224 200 236
+          C232 224 243 196 242 168
+          C240 136 222 118 200 118 Z"/>
+        ${yeux}
+      </svg>`;
+  })();
+  $("son").textContent = T("son", "♪ Son");
+  $("intro-titre").textContent = T("introTitre", "INSERT COIN");
+  $("entrer").textContent = T("introBouton", "▶ Lancer la partie");
+  $("intro-note").textContent = T("introNote", "avec le son, c'est mieux");
+
+  document.title = C.titre || "LAN Party";
+  $("surtitre").textContent = C.surtitre || "";
+  $("sous-titre").textContent = C.sousTitre || "";
+  $("message").textContent = [C.message, C.signature].filter(Boolean).join(" — ");
+  if (C.lieu) $("lieu").textContent = C.lieu; else $("lieu").remove();
+
+  const titre = $("titre");
+  titre.setAttribute("aria-label", C.titre || "");
+  [...(C.titre || "")].forEach((lettre, i) => {
+    const s = document.createElement("span");
+    s.className = "lettre";
+    s.style.setProperty("--i", i);
+    s.textContent = lettre;
+    s.setAttribute("aria-hidden", "true");
+    titre.appendChild(s);
+  });
+  // Petit glitch du titre de temps en temps
+  (function glitcher() {
+    if (ouvert && !reduit && G("effets", "glitchTitre", true)) {
+      titre.classList.add("glitch");
+      setTimeout(() => titre.classList.remove("glitch"), 340);
+    }
+    setTimeout(glitcher, Math.max(.5, auHasard("effets", "glitchIntervalle", [2.5, 6])) * 1000);
+  })();
+
+  $("bandeau").firstElementChild.textContent = T("bandeau", "HYPERDRIVE ✦ ").repeat(12);
+
+  // ───────── Compte à rebours ─────────
+  const cible = new Date(C.date);
+  let horloge = null;
+  function terminer() {
+    const bloc = $("compte");
+    bloc.className = "compte fini";
+    bloc.textContent = T("fini", "C'EST L'HEURE !");
+    $("libelle").textContent = T("finiLibelle", "La LAN a commencé");
+  }
+  if (isNaN(cible)) {
+    $("compte").remove();
+    $("libelle").remove();
+  } else {
+    const jour = cible.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const heure = cible.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
+    $("date").textContent = `${jour} · ${heure}`;
+    const cases = { j: $("c-j"), h: $("c-h"), m: $("c-m"), s: $("c-s") };
+    const tic = () => {
+      const reste = cible - Date.now();
+      if (reste <= 0) { clearInterval(horloge); terminer(); return; }
+      const s = Math.floor(reste / 1000);
+      const v = { j: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
+      for (const k in cases) {
+        const t = deux(v[k]);
+        if (cases[k].textContent !== t) {
+          cases[k].textContent = t;
+          cases[k].classList.remove("tic");
+          void cases[k].offsetWidth;
+          cases[k].classList.add("tic");
+        }
+      }
+    };
+    horloge = setInterval(tic, 250);
+    tic();
+  }
+
+  // ───────── Son : musique (fichier) + bruitages synthétisés ─────────
+  let actx = null, sortie = null, bruit = null, sonActif = true, musique = null;
+  const volEffets = C.volumeEffets ?? .35;
+
+  function initAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    sortie = actx.createGain();
+    sortie.gain.value = volEffets;
+    sortie.connect(actx.destination);
+    bruit = actx.createBuffer(1, actx.sampleRate * .6, actx.sampleRate);
+    const d = bruit.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  function ton(freq, debut, duree, { type = "square", niveau = .14, vers = null } = {}) {
+    if (!actx || !sonActif) return;
+    const t0 = actx.currentTime + debut;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (vers) o.frequency.exponentialRampToValueAtTime(vers, t0 + duree);
+    g.gain.setValueAtTime(niveau, t0);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + duree);
+    o.connect(g).connect(sortie);
+    o.start(t0);
+    o.stop(t0 + duree + .02);
+  }
+
+  function boum(duree = .35, niveau = .4, freq = 1000) {
+    if (!actx || !sonActif) return;
+    const t0 = actx.currentTime;
+    const src = actx.createBufferSource(), filtre = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = bruit;
+    filtre.type = "lowpass";
+    filtre.frequency.setValueAtTime(freq, t0);
+    filtre.frequency.exponentialRampToValueAtTime(60, t0 + duree);
+    g.gain.setValueAtTime(niveau, t0);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + duree);
+    src.connect(filtre).connect(g).connect(sortie);
+    src.start(t0);
+    src.stop(t0 + duree);
+  }
+
+  const sons = {
+    piece() { ton(988, 0, .09); ton(1319, .08, .45); },
+    coup(combo) {
+      const base = 330 * 2 ** (Math.min(combo, 12) / 6);
+      ton(base * 2, 0, .16, { vers: base / 2, niveau: .1 });
+      boum(.28, .35, 1400);
+    },
+    jackpot() {
+      [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => ton(f, i * .06, .22, { niveau: .09 }));
+      boum(.8, .55, 700);
+    },
+    debloque() {
+      ton(110, 0, 1.1, { type: "sawtooth", vers: 1760, niveau: .07 });
+      [880, 1109, 1319, 1760].forEach((f, i) => ton(f, 1 + i * .09, .3, { niveau: .1 }));
+    },
+    // Grésillement de télé sans signal
+    neige(duree) {
+      if (!actx || !sonActif) return;
+      const t0 = actx.currentTime;
+      const src = actx.createBufferSource(), filtre = actx.createBiquadFilter(), g = actx.createGain();
+      src.buffer = bruit;
+      src.loop = true;
+      filtre.type = "highpass";
+      filtre.frequency.value = 700;
+      g.gain.setValueAtTime(.3, t0);
+      g.gain.setValueAtTime(.3, t0 + Math.max(.05, duree - .1));
+      g.gain.linearRampToValueAtTime(0, t0 + duree);
+      src.connect(filtre).connect(g).connect(sortie);
+      src.start(t0);
+      src.stop(t0 + duree + .05);
+    },
+    // Sifflement de l'écran cathodique qui s'éteint
+    extinction() { ton(1400, 0, .9, { type: "sine", vers: 50, niveau: .12 }); boum(.4, .3, 400); },
+  };
+
+  // La musique passe par un filtre (pour l'étouffer pendant l'hyperdrive).
+  // En ouvrant le fichier directement (file://), le navigateur l'interdit : on baisse alors juste le volume.
+  let filtreMusique = null, vitesseMusique = 1;
+  const volMusique = C.volume ?? .5;
+  function lancerMusique() {
+    if (!C.musique) return;
+    musique = new Audio("music/" + encodeURIComponent(C.musique));
+    musique.loop = true;
+    musique.volume = volMusique;
+    musique.preservesPitch = musique.mozPreservesPitch = musique.webkitPreservesPitch = false;
+    if (actx && location.protocol !== "file:") {
+      try {
+        const src = actx.createMediaElementSource(musique);
+        filtreMusique = actx.createBiquadFilter();
+        filtreMusique.type = "lowpass";
+        filtreMusique.frequency.value = 20000;
+        src.connect(filtreMusique).connect(actx.destination);
+      } catch (e) { filtreMusique = null; }
+    }
+    musique.play().catch(() => { musique = null; });
+  }
+
+  // Musique "étouffée par la vitesse" pendant l'hyperdrive (l'accélération se fait dans la boucle)
+  function musiqueHyper(actif) {
+    if (!musique) return;
+    if (filtreMusique) {
+      filtreMusique.frequency.setTargetAtTime(actif ? G("hyperdrive", "etouffement", 900) : 20000, actx.currentTime, actif ? .15 : .4);
+    } else {
+      musique.volume = volMusique * (actif ? .55 : 1);
+    }
+  }
+
+  $("son").addEventListener("click", () => {
+    sonActif = !sonActif;
+    $("son").classList.toggle("coupe", !sonActif);
+    $("son").setAttribute("aria-pressed", String(sonActif));
+    $("son").textContent = sonActif ? T("son", "♪ Son") : T("muet", "♪ Muet");
+    if (sortie) sortie.gain.value = sonActif ? volEffets : 0;
+    if (musique && !coupe) sonActif ? musique.play().catch(() => {}) : musique.pause();
+    if (sonFin) sonFin.muted = !sonActif;
+  });
+
+  // ───────── Décor : ciel, soleil rayé, montagnes, grille infinie ─────────
+  const fond = $("fond"), ctx = fond.getContext("2d");
+  const fx = $("fx"), fctx = fx.getContext("2d");
+  const horizon = $("horizon");
+  const CAM = 1.4, BASE = 400;
+  const Z_LOIN = Math.max(15, G("personnages", "distance", 60));
+  // Dégradé à plusieurs couleurs, réparties régulièrement (ou aux positions d'origine pour 4 couleurs)
+  function degrade(g, couleurs, positions) {
+    const pos = couleurs.length === positions.length ? positions : couleurs.map((_, i) => i / Math.max(1, couleurs.length - 1));
+    couleurs.forEach((c, i) => g.addColorStop(pos[i], c));
+    return g;
+  }
+  let L = 0, H = 0, hy = 0, f = 0, soleilR = 0, soleilY = 0, diag = 0;
+  let ciel, sol, gradSoleil, halo, brume;
+  const etoiles = [], warp = [];
+  let montagnesFond = [], montagnesAvant = [];
+
+  function genMontagnes(n, hMax) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const x = i / n;
+      const bord = Math.pow(Math.abs(x - .5) * 2, 1.3);
+      pts.push([x, hMax * (.08 + .92 * bord) * hasard(.5, 1)]);
+    }
+    return pts;
+  }
+
+  function redimensionner() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    L = innerWidth; H = innerHeight;
+    for (const [c, cx] of [[fond, ctx], [fx, fctx]]) {
+      c.width = Math.round(L * dpr);
+      c.height = Math.round(H * dpr);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    hy = Math.round(H * borne(G("decor", "horizon", .6), .2, .9));
+    f = Math.max(L, H) * .7;
+    diag = Math.hypot(L, H);
+    soleilR = Math.min(L, H) * G("decor", "tailleSoleil", .24);
+    soleilY = hy - soleilR * .3;
+    horizon.style.height = hy + "px";
+
+    ciel = degrade(ctx.createLinearGradient(0, 0, 0, hy),
+      coul("ciel", ["#07001a", "#260a52", "#7a1a7c", "#ff3f9a"]), [0, .45, .8, 1]);
+    sol = degrade(ctx.createLinearGradient(0, hy, 0, H),
+      coul("sol", ["#2a0650", "#05000d"]), [0, 1]);
+    gradSoleil = degrade(ctx.createLinearGradient(0, soleilY - soleilR, 0, soleilY + soleilR * .7),
+      coul("disqueSoleil", ["#fff27a", "#ffa43a", "#ff2d95"]), [0, .45, 1]);
+    halo = ctx.createRadialGradient(L / 2, soleilY, soleilR * .8, L / 2, soleilY, soleilR * 2.8);
+    halo.addColorStop(0, "rgba(255, 90, 170, .45)");
+    halo.addColorStop(1, "rgba(255, 90, 170, 0)");
+    brume = ctx.createLinearGradient(0, hy, 0, hy + (H - hy) * .4);
+    brume.addColorStop(0, "rgba(255, 90, 210, .75)");
+    brume.addColorStop(1, "rgba(255, 90, 210, 0)");
+
+    etoiles.length = 0;
+    for (let i = 0; i < Math.round(L * hy / 4500 * G("decor", "etoiles", 1)); i++) {
+      etoiles.push({ x: hasard(0, L), y: hasard(0, hy * .85), t: Math.random() < .15 ? 3 : 1.5, ph: hasard(0, 6.28), v: hasard(.6, 2.5) });
+    }
+    warp.length = 0;
+    for (let i = 0; i < 180; i++) warp.push({ a: hasard(0, 6.28), d: hasard(5, diag), c: `hsl(${hasard(170, 330)} 100% 75%)` });
+
+    const hm = G("decor", "hauteurMontagnes", 1);
+    montagnesFond = genMontagnes(16, hy * .22 * hm);
+    montagnesAvant = genMontagnes(26, hy * .13 * hm);
+  }
+  addEventListener("resize", redimensionner);
+  redimensionner();
+
+  function dessinerMontagnes(pts, couleur, crete) {
+    ctx.beginPath();
+    ctx.moveTo(0, hy);
+    for (const [x, h] of pts) ctx.lineTo(x * L, hy - h);
+    ctx.lineTo(L, hy);
+    ctx.closePath();
+    ctx.fillStyle = couleur;
+    ctx.fill();
+    if (crete) {
+      ctx.beginPath();
+      pts.forEach(([x, h], i) => (i ? ctx.lineTo(x * L, hy - h) : ctx.moveTo(x * L, hy - h)));
+      ctx.strokeStyle = crete;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = .65;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  let temps = 0, avance = 0, vitesse = 1, vitesseCible = 1, hyperI = 0;
+
+  function dessinerFond(dt) {
+    const c = ctx;
+    c.globalAlpha = 1;
+    c.fillStyle = ciel;
+    c.fillRect(0, 0, L, hy);
+
+    // Étoiles
+    c.fillStyle = "#fff";
+    for (const e of etoiles) {
+      c.globalAlpha = (.25 + .75 * (.5 + .5 * Math.sin(temps * e.v + e.ph))) * (1 - hyperI * .8);
+      c.fillRect(e.x, e.y, e.t, e.t);
+    }
+
+    // Saut en vitesse lumière (hyperdrive)
+    if (hyperI > .01) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, L, hy);
+      c.clip();
+      c.lineWidth = 2;
+      for (const w of warp) {
+        w.d += (w.d * 2.2 + 60) * dt * vitesse * .5;
+        if (w.d > diag) { w.d = hasard(4, 40); w.a = hasard(0, 6.28); }
+        const cx = Math.cos(w.a), cy = Math.sin(w.a), d2 = w.d * 1.25 + 12;
+        c.globalAlpha = hyperI * borne(w.d / 180, 0, 1);
+        c.strokeStyle = w.c;
+        c.beginPath();
+        c.moveTo(L / 2 + cx * w.d, soleilY + cy * w.d);
+        c.lineTo(L / 2 + cx * d2, soleilY + cy * d2);
+        c.stroke();
+      }
+      c.restore();
+    }
+    c.globalAlpha = 1;
+
+    // Soleil rayé
+    const R = soleilR * (1 + hyperI * .1 * Math.sin(temps * 12));
+    c.fillStyle = halo;
+    c.fillRect(0, 0, L, hy);
+    c.save();
+    c.beginPath();
+    c.arc(L / 2, soleilY, R, 0, Math.PI * 2);
+    c.clip();
+    c.fillStyle = gradSoleil;
+    c.fillRect(L / 2 - R, soleilY - R, R * 2, R * 2);
+    c.fillStyle = ciel;
+    const ecart = R * .13, depart = soleilY - R * .3;
+    const dec = (temps * R * .06 * vitesse) % ecart;
+    for (let i = -1; i < 12; i++) {
+      const y = depart + i * ecart + dec;
+      if (y < depart) continue;
+      c.fillRect(L / 2 - R, y, R * 2, 1.5 + ((y - depart) / R) * ecart * .7);
+    }
+    c.restore();
+
+    if (G("decor", "montagnes", true)) {
+      dessinerMontagnes(montagnesFond, coul("montagnesFond", "#3b0f63"));
+      dessinerMontagnes(montagnesAvant, coul("montagnesAvant", "#150330"), coul("cretes", "#3ff4ff"));
+    }
+
+    // Sol et grille qui défile
+    c.fillStyle = sol;
+    c.fillRect(0, hy, L, H - hy);
+    c.strokeStyle = coul("grille", "#ff3fd0");
+    c.lineWidth = 1.6;
+    c.beginPath();
+    const pz = Math.max(.5, G("decor", "espacementGrille", 2.5)), off = avance % pz;
+    for (let z = pz - off; z < 90; z += pz) {
+      if (z < .2) continue;
+      const y = hy + CAM * f / z;
+      if (y > H + 2) continue;
+      c.moveTo(0, y);
+      c.lineTo(L, y);
+    }
+    const pas = 2 * (H - hy) / CAM;
+    for (let i = -60; i <= 60; i++) {
+      c.moveTo(L / 2, hy);
+      c.lineTo(L / 2 + i * pas, H);
+    }
+    c.stroke();
+    c.fillStyle = brume;
+    c.fillRect(0, hy, L, (H - hy) * .4);
+    c.fillStyle = "#ffd6f5";
+    c.fillRect(0, hy - 1, L, 2);
+  }
+
+  // ───────── Effets : éclats, étincelles, ondes, textes ─────────
+  const eclats = [], bouts = [], anneaux = [], textes = [];
+
+  function briser(img, rect, retourne) {
+    if (!rect.width || !rect.height) return;
+    const cols = Math.round(borne(G("effets", "morceaux", 7), 1, 20));
+    const rangs = borne(Math.round(cols * rect.height / rect.width), 4, 12);
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const sw = nw / cols, sh = nh / rangs, dw = rect.width / cols, dh = rect.height / rangs;
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    const force = borne(rect.height / 300, .6, 2.5);
+    for (let r = 0; r < rangs; r++) {
+      for (let c = 0; c < cols; c++) {
+        const dc = retourne ? cols - 1 - c : c;
+        const x = rect.left + (dc + .5) * dw, y = rect.top + (r + .5) * dh;
+        const a = Math.atan2(y - cy, x - cx), v = hasard(150, 520) * force;
+        eclats.push({
+          img, sx: c * sw, sy: r * sh, sw, sh, x, y, w: dw, h: dh, retourne,
+          vx: Math.cos(a) * v + hasard(-60, 60), vy: Math.sin(a) * v - hasard(100, 320) * force,
+          r: 0, vr: hasard(-9, 9), age: 0, vie: hasard(.8, 1.5),
+        });
+      }
+    }
+    if (eclats.length > 900) eclats.splice(0, eclats.length - 900);
+  }
+
+  function etincelles(x, y, n, teintes = [180, 320]) {
+    for (let i = 0; i < n; i++) {
+      const a = hasard(0, 6.28), v = hasard(120, 520);
+      bouts.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 600,
+        t: hasard(3, 6), r: 0, vr: 0, age: 0, vie: hasard(.4, .9),
+        c: `hsl(${hasard(teintes[0], teintes[1])} 100% 65%)`,
+      });
+    }
+  }
+
+  function confettis(n) {
+    n = Math.round(n * G("effets", "confettis", 1));
+    for (let i = 0; i < n; i++) {
+      bouts.push({
+        x: hasard(0, L), y: hasard(-H * .4, -10), vx: hasard(-60, 60), vy: hasard(80, 260), g: 120,
+        t: hasard(6, 12), r: hasard(0, 6.28), vr: hasard(-8, 8), age: 0, vie: hasard(2.5, 4.5),
+        c: `hsl(${Math.floor(hasard(0, 360))} 100% 62%)`,
+      });
+    }
+  }
+
+  const anneau = (x, y, rmax = 90, c = "#3ff4ff") => anneaux.push({ x, y, rmax, c, age: 0, vie: .5 });
+  const texte = (x, y, txt, taille, c) => textes.push({ x, y, txt, taille, c, age: 0, vie: 1.1 });
+
+  function dessinerFx(dt) {
+    const c = fctx;
+    c.clearRect(0, 0, L, H);
+
+    for (let i = eclats.length - 1; i >= 0; i--) {
+      const e = eclats[i];
+      e.age += dt;
+      if (e.age >= e.vie) { eclats.splice(i, 1); continue; }
+      e.vy += 1100 * dt;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.r += e.vr * dt;
+      c.globalAlpha = 1 - (e.age / e.vie) ** 2;
+      c.save();
+      c.translate(e.x, e.y);
+      c.rotate(e.r);
+      if (e.retourne) c.scale(-1, 1);
+      c.drawImage(e.img, e.sx, e.sy, e.sw, e.sh, -e.w / 2, -e.h / 2, e.w + .5, e.h + .5);
+      c.restore();
+    }
+
+    for (let i = bouts.length - 1; i >= 0; i--) {
+      const b = bouts[i];
+      b.age += dt;
+      if (b.age >= b.vie || b.y > H + 20) { bouts.splice(i, 1); continue; }
+      b.vy += b.g * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.r += b.vr * dt;
+      c.globalAlpha = 1 - b.age / b.vie;
+      c.fillStyle = b.c;
+      if (b.vr) {
+        c.save();
+        c.translate(b.x, b.y);
+        c.rotate(b.r);
+        c.fillRect(-b.t / 2, -b.t / 4, b.t, b.t / 2);
+        c.restore();
+      } else {
+        c.fillRect(b.x, b.y, b.t, b.t);
+      }
+    }
+
+    for (let i = anneaux.length - 1; i >= 0; i--) {
+      const a = anneaux[i];
+      a.age += dt;
+      const p = a.age / a.vie;
+      if (p >= 1) { anneaux.splice(i, 1); continue; }
+      c.globalAlpha = 1 - p;
+      c.strokeStyle = a.c;
+      c.lineWidth = 5 * (1 - p) + 1;
+      c.beginPath();
+      c.arc(a.x, a.y, a.rmax * (1 - (1 - p) ** 3), 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    for (let i = textes.length - 1; i >= 0; i--) {
+      const t = textes[i];
+      t.age += dt;
+      const p = t.age / t.vie;
+      if (p >= 1) { textes.splice(i, 1); continue; }
+      t.y -= 70 * dt;
+      const echelle = p < .15 ? 1.6 - p * 4 : 1;
+      c.globalAlpha = 1 - p * p;
+      c.font = `900 ${Math.round(t.taille * echelle)}px Orbitron, sans-serif`;
+      c.lineWidth = 6;
+      c.strokeStyle = "#12002a";
+      c.strokeText(t.txt, t.x, t.y);
+      c.fillStyle = t.c;
+      c.fillText(t.txt, t.x, t.y);
+    }
+    c.globalAlpha = 1;
+  }
+
+  function secousse(force) {
+    const k = Math.min(force, 22) * G("effets", "tremblement", 1);
+    if (reduit || k <= 0) return;
+    monde.animate([
+      { translate: "0 0" },
+      { translate: `${k}px ${-k * .7}px` },
+      { translate: `${-k}px ${k * .5}px` },
+      { translate: `${k * .5}px ${k * .3}px` },
+      { translate: "0 0" },
+    ], { duration: 260 });
+  }
+
+  function flash(force = .6) {
+    if (!G("effets", "flash", true)) return;
+    $("flash").animate([{ opacity: force }, { opacity: 0 }], { duration: 350, easing: "ease-out" });
+  }
+
+  // ───────── Score, combos, record ─────────
+  let score = 0, touches = 0, combo = 0, dernierCoup = 0, record = 0;
+  const garderRecord = G("score", "record", true);
+  const delaiCombo = G("score", "delaiCombo", 1.8) * 1000;
+  const comboMax = Math.max(1, G("score", "comboMax", 12));
+  const multiPoints = G("hyperdrive", "multiplicateurPoints", 2);
+  if (garderRecord) {
+    try { record = Number(localStorage.getItem("lan-record")) || 0; } catch (e) {}
+  } else {
+    $("record").parentElement.hidden = true;
+  }
+  const sept = (n) => String(n).padStart(7, "0");
+  $("record").textContent = sept(record);
+
+  // Jauge de score (la surprise) et charge de l'hyperdrive
+  const scoreCible = Math.max(1, G("score", "objectif", 30000));
+  const herosHyper = Math.max(1, C.herosPourHyperdrive ?? C.herosPourSurprise ?? 30);
+  const hyperPossible = G("hyperdrive", "actif", true);
+  const dureeHyper = Math.max(.5, G("hyperdrive", "duree", 5)) * 1000;
+  const nombre = (n) => n.toLocaleString("fr-FR");
+  let charge = 0;          // héros touchés depuis le dernier hyperdrive
+  let pret = false;        // hyperdrive chargé, bouton affiché
+  let coupe = false;       // la jauge de score est pleine : tout est coupé
+
+  function majHud() {
+    $("score").textContent = sept(score);
+    if (garderRecord && score > record) {
+      record = score;
+      $("record").textContent = sept(record);
+      try { localStorage.setItem("lan-record", record); } catch (e) {}
+    }
+
+    $("jauge-score").style.width = Math.min(1, score / scoreCible) * 100 + "%";
+    $("score-texte").textContent = T("jaugeScore", "OBJECTIF · {score} / {cible}",
+      { score: nombre(Math.min(score, scoreCible)), cible: nombre(scoreCible) });
+
+    if (!hyperPossible) {
+      $("jauge-cadre").hidden = true;
+      $("bas-texte").textContent = T("sansHyper", "Dégomme les héros qui foncent sur toi");
+    } else {
+      if (!hyper) $("jauge").style.width = Math.min(1, charge / herosHyper) * 100 + "%";
+      if (!hyper && !pret && !coupe && charge >= herosHyper) {
+        pret = true;
+        $("hyper").hidden = false;
+        sons.debloque();
+        flash(.6);
+        texte(L / 2, H * .45, T("debloque", "HYPERDRIVE PRÊT"), Math.min(44, L / 14), coul("soleil", "#ffe35a"));
+      }
+      const vars = { heros: herosHyper, touches: Math.min(charge, herosHyper), multi: multiPoints };
+      $("bas-texte").textContent = hyper
+        ? T("hyperActif", "HYPERDRIVE · points x{multi}", vars)
+        : pret
+          ? T("hyperPret", "Hyperdrive prêt — appuie sur le bouton !", vars)
+          : T("hyperCharge", "Hyperdrive · {touches}/{heros} héros", vars);
+    }
+
+    if (!coupe && score >= scoreCible) couper();
+  }
+
+  function marquer(x, y, base) {
+    if (coupe) return;
+    const maintenant = performance.now();
+    combo = maintenant - dernierCoup < delaiCombo ? Math.min(combo + 1, comboMax) : 1;
+    dernierCoup = maintenant;
+    const pts = Math.round(base * combo * (hyper ? multiPoints : 1));
+    score += pts;
+    touches++;
+    if (!hyper) charge++;   // les héros touchés pendant l'hyperdrive ne le rechargent pas
+    anneau(x, y, 70 + combo * 12);
+    etincelles(x, y, 16 + combo * 4);
+    texte(x, y - 24, `+${pts}`, 24 + combo * 2.5, combo > 4 ? "#ffe35a" : "#ffffff");
+    secousse(3 + combo * 1.4);
+    if (combo >= 6) flash(.15 + combo * .02);
+    sons.coup(combo);
+    const bloc = $("combo");
+    if (combo > 1) {
+      bloc.hidden = false;
+      bloc.textContent = T("combo", "COMBO x{combo}", { combo });
+      bloc.classList.remove("pop");
+      void bloc.offsetWidth;
+      bloc.classList.add("pop");
+    }
+    majHud();
+  }
+
+  // ───────── Personnages qui foncent vers la caméra ─────────
+  const scene = $("scene");
+  const prets = [];
+  const actifs = [];
+  const enScene = new Set();
+
+  (C.images || []).forEach((entree) => {
+    const def = typeof entree === "string" ? { fichier: entree } : entree;
+    const img = new Image();
+    img.onload = () => prets.push({ ...def, img, geant: def.type === "geant" || def.type === "coucou" });
+    img.onerror = () => console.warn(`Image introuvable dans assets : ${def.fichier}`);
+    img.src = "assets/" + encodeURIComponent(def.fichier);
+  });
+
+  function retirer(a) {
+    const i = actifs.indexOf(a);
+    if (i >= 0) actifs.splice(i, 1);
+    a.el.remove();
+    if (!actifs.some((b) => b.p === a.p)) enScene.delete(a.p);
+  }
+
+  function lancer() {
+    if (!ouvert || coupe || document.hidden) return;
+    const max = (C.maxPersonnages ?? 6) * (hyper ? G("hyperdrive", "multiplicateurPersonnages", 2) : 1);
+    if (actifs.length >= max) return;
+    const libres = prets.filter((p) => !p.geant && (hyper || !enScene.has(p)));
+    if (!libres.length) return;
+    const p = libres[Math.floor(Math.random() * libres.length)];
+
+    const derive = G("personnages", "derive", 1.4);
+    const vx = hasard(-derive, derive);
+    const sens =
+      p.regarde === "gauche" ? (vx > 0 ? -1 : 1) :
+      p.regarde === "droite" ? (vx > 0 ? 1 : -1) : 1;
+    const allure = Math.random();
+    const vz = (allure < .5 ? hasard(6, 9) : allure < .85 ? hasard(11, 16) : hasard(22, 32)) * G("personnages", "vitesse", 1);
+    const vol = Math.random() < G("personnages", "volants", .28);
+
+    const el = document.createElement("div");
+    el.className = "perso";
+    const img = document.createElement("img");
+    img.src = p.img.src;
+    img.alt = "";
+    img.draggable = false;
+    img.style.setProperty("--sens", sens);
+    img.style.setProperty("--pas", hasard(.3, .6) + "s");
+    el.appendChild(img);
+    el.style.opacity = 0;
+    scene.appendChild(el);
+
+    const a = {
+      p, el, sens, vx, vz, vol,
+      x: hasard(-1, 1) * G("personnages", "ecartement", 6), y0: vol ? hasard(1.2, 3.2) : 0, z: Z_LOIN,
+      taille: auHasard("personnages", "taille", [1.7, 2.6]), phase: hasard(0, 6.28),
+      ratio: p.img.naturalWidth / p.img.naturalHeight,
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (!actifs.includes(a)) return;
+      briser(p.img, el.getBoundingClientRect(), sens < 0);
+      retirer(a);
+      marquer(e.clientX, e.clientY, G("score", "points", 100));
+    });
+    actifs.push(a);
+    enScene.add(p);
+  }
+
+  function majPersos(dt) {
+    for (let i = actifs.length - 1; i >= 0; i--) {
+      const a = actifs[i];
+      a.z -= a.vz * vitesse * dt;
+      a.x += a.vx * dt;
+      if (a.z < 1.2) { retirer(a); continue; }
+      const y = a.y0 + (a.vol ? Math.sin(temps * 2 + a.phase) * .35 : 0);
+      const s = f / a.z;
+      const sx = L / 2 + a.x * s, sy = hy + (CAM - y) * s;
+      const k = a.taille * s / BASE, w = BASE * a.ratio;
+      if (sx + w * k / 2 < -50 || sx - w * k / 2 > L + 50) { retirer(a); continue; }
+      a.el.style.transform = `translate(${(sx - w / 2).toFixed(1)}px, ${(sy - BASE).toFixed(1)}px) scale(${k.toFixed(4)})`;
+      a.el.style.opacity = (borne((Z_LOIN - a.z) / 12, 0, 1) * borne((a.z - 1.2) / 2, 0, 1)).toFixed(3);
+      a.el.style.zIndex = Math.round(1000 - a.z * 10);
+    }
+  }
+
+  // ───────── Le géant qui surgit derrière l'horizon (JACKPOT) ─────────
+  function geant() {
+    if (!ouvert || coupe || document.hidden) return;
+    const libres = prets.filter((p) => p.geant && !enScene.has(p));
+    if (!libres.length) return;
+    const p = libres[Math.floor(Math.random() * libres.length)];
+    enScene.add(p);
+
+    const h = Math.round(hy * G("geant", "hauteur", .92));
+    const w = h * p.img.naturalWidth / p.img.naturalHeight;
+    const el = document.createElement("div");
+    el.className = "perso geant";
+    el.style.height = h + "px";
+    el.style.left = hasard(0, Math.max(0, L - w)) + "px";
+    const img = document.createElement("img");
+    img.src = p.img.src;
+    img.alt = "";
+    img.draggable = false;
+    el.appendChild(img);
+    horizon.appendChild(el);
+
+    const anim = el.animate([
+      { transform: "translateY(100%)", easing: "ease-out" },
+      { transform: "translateY(68%)", offset: .12 },                                       // jette un œil
+      { transform: "translateY(68%) rotate(-4deg)", offset: .3, easing: "cubic-bezier(.2, 1.6, .4, 1)" },
+      { transform: "translateY(4%)", offset: .42 },                                        // se dresse
+      { transform: "translateY(4%) rotate(3deg)", offset: .6 },
+      { transform: "translateY(4%) rotate(-2deg)", offset: .82, easing: "ease-in" },
+      { transform: "translateY(100%)" },
+    ], { duration: Math.max(1, auHasard("geant", "duree", [7, 9.5])) * 1000 });
+    const fin = () => { el.remove(); enScene.delete(p); };
+    anim.onfinish = fin;
+
+    el.addEventListener("pointerdown", (e) => {
+      if (el.dataset.touche) return;
+      el.dataset.touche = "1";
+      briser(p.img, el.getBoundingClientRect(), false);
+      anim.cancel();
+      fin();
+      marquer(e.clientX, e.clientY, G("geant", "points", 1000));
+      texte(L / 2, H * .38, T("jackpot", "JACKPOT !"), Math.min(80, L / 8), coul("soleil", "#ffe35a"));
+      sons.jackpot();
+      confettis(220);
+      flash(.9);
+      secousse(26);
+    });
+  }
+
+  // ───────── Hyperdrive ─────────
+  // Dure quelques secondes, la jauge se vide, puis il faut le recharger.
+  let hyper = false, finHyper = 0;
+
+  function entrerHyper() {
+    if (hyper || !pret || coupe) return;
+    hyper = true;
+    pret = false;
+    charge = 0;
+    finHyper = performance.now() + dureeHyper;
+    vitesseCible = G("hyperdrive", "vitesse", 4.5);
+    document.body.classList.add("hyper");
+    $("hyper").hidden = true;
+    flash(1);
+    secousse(30);
+    musiqueHyper(true);
+    majHud();
+  }
+
+  function sortirHyper() {
+    if (!hyper) return;
+    hyper = false;
+    vitesseCible = coupe ? 0 : 1;
+    document.body.classList.remove("hyper");
+    musiqueHyper(false);
+    $("jauge").style.width = "0%";
+    majHud();
+  }
+
+  if (hyperPossible) $("hyper").addEventListener("click", entrerHyper);
+  else $("hyper").remove();
+
+  // ───────── Surprise : jauge de score pleine → tout se coupe, vieille télé, son ─────────
+  const neige = $("neige"), nctx = neige.getContext("2d");
+  let sonFin = null, enPause = [];
+
+  function dessinerNeige(t) {
+    if (!document.body.classList.contains("neige")) return;
+    const w = 220, h = Math.max(60, Math.round(w * H / Math.max(1, L)));
+    if (neige.width !== w || neige.height !== h) { neige.width = w; neige.height = h; }
+    const img = nctx.createImageData(w, h), d = img.data;
+    const bande = ((t / 6) % (h * 1.6)) - h * .3;          // bande sombre qui défile
+    for (let y = 0; y < h; y++) {
+      const sombre = Math.abs(y - bande) < h * .12 ? .45 : 1;
+      const decale = Math.random() < .04 ? 40 : 0;         // lignes qui sautent
+      for (let x = 0; x < w; x++) {
+        const v = (Math.random() * 255 * sombre + decale) | 0;
+        const i = (y * w + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = v;
+        d[i + 3] = 255;
+      }
+    }
+    nctx.putImageData(img, 0, 0);
+    requestAnimationFrame(dessinerNeige);
+  }
+
+  function couper() {
+    coupe = true;
+    document.body.classList.add("coupe");
+    if (hyper) sortirHyper();
+    vitesseCible = 0;
+    vitesse = 0;
+    $("hyper").hidden = true;
+    if (musique) musique.pause();
+    // Tout se fige
+    // (les transitions CSS, comme la disparition de l'écran d'accueil, ne sont pas figées)
+    enPause = document.getAnimations().filter((a) =>
+      a.playState === "running" && !(window.CSSTransition && a instanceof CSSTransition));
+    enPause.forEach((a) => a.pause());
+    // Vieille télé : neige, puis l'écran s'éteint
+    const duree = Math.max(0, G("fin", "neige", 1.5));
+    setTimeout(() => {
+      document.body.classList.add("neige");
+      sons.neige(duree);
+      requestAnimationFrame(dessinerNeige);
+      setTimeout(eteindre, duree * 1000);
+    }, 350);
+  }
+
+  function eteindre() {
+    document.body.classList.remove("neige");
+    sons.extinction();
+    const a = document.body.animate([
+      { transform: "none", filter: "brightness(1)" },
+      { transform: "scale(1, .006)", filter: "brightness(4)", offset: .45 },
+      { transform: "scale(.003, .006)", filter: "brightness(6)", offset: .85 },
+      { transform: "scale(0, 0)", filter: "brightness(6)" },
+    ], { duration: 900, easing: "ease-in" });
+    a.onfinish = () => {
+      if (!coupe) return;   // déjà rallumé entre-temps
+      document.body.classList.add("eteint");
+      jouerSonFin();
+    };
+  }
+
+  function jouerSonFin() {
+    const fini = () => { if (G("fin", "rejouer", true)) $("rallumer").hidden = false; };
+    const fichier = G("fin", "son", "Introspection.mp3");
+    if (!fichier) { setTimeout(fini, 2000); return; }
+    sonFin = new Audio("music/" + encodeURIComponent(fichier));
+    sonFin.volume = G("fin", "volume", 1);
+    sonFin.muted = !sonActif;
+    sonFin.addEventListener("ended", fini);
+    sonFin.play().catch(() => setTimeout(fini, 2000));
+  }
+
+  function rallumer() {
+    if (sonFin) { sonFin.pause(); sonFin = null; }
+    $("rallumer").hidden = true;
+    document.body.classList.remove("eteint", "coupe");
+    actifs.slice().forEach(retirer);
+    score = 0; charge = 0; combo = 0; pret = false; coupe = false;
+    $("combo").hidden = true;
+    vitesseCible = 1;
+    enPause.forEach((a) => { try { a.play(); } catch (e) {} });
+    enPause = [];
+    if (musique && sonActif) musique.play().catch(() => {});
+    allumage();
+    majHud();
+  }
+  $("rallumer").addEventListener("click", rallumer);
+
+  majHud();
+
+  // Tir dans le vide : petite onde
+  document.addEventListener("pointerdown", (e) => {
+    if (!ouvert || e.target.closest(".perso, button")) return;
+    anneau(e.clientX, e.clientY, 36, "rgba(255, 63, 208, .9)");
+  });
+
+  // ───────── Boucle principale ─────────
+  let avant = performance.now();
+  function boucle(maintenant) {
+    const dt = coupe ? 0 : Math.min(.05, (maintenant - avant) / 1000);
+    avant = maintenant;
+    temps += dt;
+    vitesse += (vitesseCible - vitesse) * Math.min(1, dt * 1.6);
+    hyperI += ((hyper ? 1 : 0) - hyperI) * Math.min(1, dt * 1.5);
+
+    // Hyperdrive : la jauge se vide, puis il s'arrête
+    if (hyper) {
+      const reste = (finHyper - performance.now()) / dureeHyper;
+      $("jauge").style.width = Math.max(0, reste) * 100 + "%";
+      if (reste <= 0) sortirHyper();
+    }
+    // Musique qui accélère un peu pendant l'hyperdrive
+    if (musique && !coupe) {
+      const cibleVitesse = hyper ? G("hyperdrive", "accelerationMusique", 1.12) : 1;
+      vitesseMusique += (cibleVitesse - vitesseMusique) * Math.min(1, dt * 2.5);
+      if (Math.abs(musique.playbackRate - vitesseMusique) > .004) musique.playbackRate = vitesseMusique;
+    }
+    avance += G("decor", "vitesseGrille", 7) * vitesse * dt;
+    if (combo && maintenant - dernierCoup > delaiCombo) { combo = 0; $("combo").hidden = true; }
+    dessinerFond(dt);
+    majPersos(dt);
+    dessinerFx(dt);
+    requestAnimationFrame(boucle);
+  }
+  requestAnimationFrame(boucle);
+
+  function planifier() {
+    lancer();
+    const s = hyper
+      ? auHasard("personnages", "apparitionHyper", [.12, .32])
+      : auHasard("personnages", "apparition", [.6, 1.5]);
+    setTimeout(planifier, Math.max(.05, s) * 1000);
+  }
+  function planifierGeant() {
+    geant();
+    setTimeout(planifierGeant, Math.max(1, auHasard("geant", "intervalle", [18, 35])) * 1000);
+  }
+
+  // ───────── INSERT COIN ─────────
+  // L'écran s'allume comme une vieille télé
+  function allumage() {
+    monde.animate([
+      { transform: "scale(1, .004)", filter: "brightness(5)" },
+      { transform: "scale(1, .004)", filter: "brightness(5)", offset: .2 },
+      { transform: "scale(1, 1)", filter: "brightness(1.8)", offset: .65 },
+      { transform: "none", filter: "none" },
+    ], { duration: 750, easing: "ease-out" });
+  }
+
+  function ouvrir() {
+    if (ouvert) return;
+    ouvert = true;
+    initAudio();
+    sons.piece();
+    document.body.classList.add("ouvert");
+    lancerMusique();
+    allumage();
+    setTimeout(planifier, 1000);
+    setTimeout(planifierGeant, G("geant", "premierApres", 9) * 1000);
+  }
+  $("intro").addEventListener("click", ouvrir);
+})();
+</script>
+</body>
+</html>
