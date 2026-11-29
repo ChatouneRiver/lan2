@@ -25,7 +25,8 @@ window.CONFIG = {
     "Schedule I",
     "Chained Beasts",
     "Sker Ritual",
-    "Project Zomboid"
+    "Project Zomboid",
+    "Ravenswatch"
   ],
   panneauJeux: {
     cote: "droite",          // "droite" ou "gauche" (sur mobile, il se replie toujours en bouton en haut à droite)
