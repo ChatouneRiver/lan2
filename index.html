@@ -383,6 +383,123 @@
     animation: defile 4s linear infinite;
   }
   @keyframes defile { to { transform: translateX(-50%); } }
+  /* ── Encart des jeux au programme ── */
+  .jeux {
+    position: fixed;
+    top: 50%; right: 16px;
+    z-index: 7;
+    width: 230px;
+    translate: 0 -50%;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .8s 3.4s, visibility .8s 3.4s;
+  }
+  .jeux.gauche { right: auto; left: 16px; }
+  body.ouvert .jeux { opacity: 1; visibility: visible; }
+  #jeux-bouton { display: none; }
+  .jeux-cadre {
+    pointer-events: auto;
+    padding: 14px 12px 12px;
+    background: linear-gradient(180deg, rgba(42, 8, 82, .82), rgba(8, 0, 24, .9));
+    border: 2px solid var(--rose);
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    box-shadow: inset 0 0 22px rgba(255, 63, 208, .3);
+  }
+  .jeux h2 {
+    margin: 0 0 10px;
+    font-family: var(--f-chiffres);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: .35em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan);
+    animation: neon-titre 4s steps(1) infinite;
+  }
+  @keyframes neon-titre {
+    0%, 88%, 92%, 100% { opacity: 1; }
+    90% { opacity: .3; }
+  }
+  .jeux ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 3px;
+    max-height: 62vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  .jeux li {
+    position: relative;
+    padding: 3px 8px 3px 24px;
+    font-size: 19px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--texte);
+    opacity: 0;
+    transition: color .25s, background .25s, scale .25s, text-shadow .25s;
+  }
+  .jeux li::before {                        /* curseur de sélection façon borne d'arcade */
+    content: "▶";
+    position: absolute;
+    left: 6px; top: 50%;
+    translate: 0 -50%;
+    font-size: 11px;
+    color: var(--soleil);
+    opacity: 0;
+  }
+  body.ouvert .jeux li {
+    animation:
+      entree-jeu .6s cubic-bezier(.2, 1.5, .4, 1) calc(3.6s + var(--i) * 120ms) forwards,
+      flotte-jeu 3.2s ease-in-out calc(var(--i) * -420ms) infinite;
+  }
+  @keyframes entree-jeu {
+    from { opacity: 0; transform: translateX(60px) skewX(-25deg); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes flotte-jeu {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 4px -2px; }
+  }
+  .jeux li.actif, .jeux li:hover {
+    color: var(--soleil);
+    background: linear-gradient(90deg, rgba(255, 63, 208, .4), transparent 85%);
+    text-shadow: 0 0 10px rgba(255, 180, 0, .8);
+    scale: 1.06;
+  }
+  .jeux li.actif::before, .jeux li:hover::before { opacity: 1; animation: clignote 0.5s steps(2) infinite; }
+  .jeux li.glitch {
+    text-shadow: 3px 0 #0ff, -3px 0 #f0f;
+    transform: skewX(-14deg) translateX(3px) !important;
+  }
+
+  /* Sur écran large, le contenu central laisse la place à l'encart */
+  @media (min-width: 1101px) {
+    body.avec-jeux .contenu { padding-left: 270px; padding-right: 270px; }
+  }
+  /* Sur petit écran, l'encart se replie en bouton en haut à droite */
+  @media (max-width: 1100px) {
+    .jeux, .jeux.gauche {
+      top: 58px; right: 16px; left: auto;
+      width: min(260px, calc(100vw - 32px));
+      translate: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    #jeux-bouton { display: block; pointer-events: auto; padding: 9px 12px; font-size: 11px; }
+    .jeux-cadre { display: none; width: 100%; }
+    .jeux.deplie .jeux-cadre { display: block; }
+    body.ouvert .jeux.deplie li { animation-delay: calc(var(--i) * 60ms), calc(var(--i) * -420ms); }
+  }
+
   /* ── Surprise : neige, extinction de la télé ── */
   #neige {
     position: fixed;
@@ -597,6 +714,14 @@
 </div>
 <button id="son" type="button" aria-pressed="true">♪ Son</button>
 
+<aside id="jeux" class="jeux">
+  <button id="jeux-bouton" type="button" aria-expanded="false" aria-controls="jeux-cadre">🎮 Jeux</button>
+  <div class="jeux-cadre" id="jeux-cadre">
+    <h2 id="jeux-titre">Au programme</h2>
+    <ol id="jeux-liste"></ol>
+  </div>
+</aside>
+
 <div class="bas">
   <p id="score-texte" class="etiquette-score"></p>
   <div class="jauge objectif"><i id="jauge-score"></i></div>
@@ -749,6 +874,62 @@
     s.setAttribute("aria-hidden", "true");
     titre.appendChild(s);
   });
+  // ───────── Encart des jeux au programme ─────────
+  (function panneauJeux() {
+    const bloc = $("jeux");
+    const jeux = (C.jeux || []).map((j) => String(j).trim()).filter(Boolean);
+    if (!jeux.length) { bloc.remove(); return; }
+    document.body.classList.add("avec-jeux");
+    if (G("panneauJeux", "cote", "droite") === "gauche") bloc.classList.add("gauche");
+    $("jeux-titre").textContent = T("jeuxTitre", "Au programme");
+    $("jeux-bouton").textContent = T("jeuxBouton", "🎮 Jeux");
+    const items = jeux.map((nom, i) => {
+      const li = document.createElement("li");
+      li.textContent = nom;
+      li.title = nom;
+      li.style.setProperty("--i", i);
+      $("jeux-liste").appendChild(li);
+      return li;
+    });
+
+    // Un jeu mis en avant à tour de rôle, comme un curseur de sélection
+    const pas = G("panneauJeux", "surbrillance", 1.6);
+    if (pas > 0) {
+      let k = 0;
+      setInterval(() => {
+        items.forEach((li) => li.classList.remove("actif"));
+        items[k++ % items.length].classList.add("actif");
+      }, pas * 1000);
+    }
+    // Un nom bugue de temps en temps
+    if (G("panneauJeux", "glitch", true) && !reduit) {
+      setInterval(() => {
+        const li = items[Math.floor(Math.random() * items.length)];
+        li.classList.add("glitch");
+        setTimeout(() => li.classList.remove("glitch"), 180);
+      }, 1700);
+    }
+    // Mobile : bouton qui déplie l'encart
+    $("jeux-bouton").addEventListener("click", () => {
+      const ouvre = bloc.classList.toggle("deplie");
+      $("jeux-bouton").setAttribute("aria-expanded", String(ouvre));
+    });
+  })();
+
+  // Le titre rétrécit s'il est trop large pour la place disponible
+  const contenu = document.querySelector(".contenu");
+  function ajusterTitre() {
+    titre.style.fontSize = "";
+    let total = 0;
+    titre.querySelectorAll(".lettre").forEach((l) => { total += l.offsetWidth; });
+    const cs = getComputedStyle(contenu);
+    const dispo = (contenu.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * .92;
+    if (total > dispo) titre.style.fontSize = parseFloat(getComputedStyle(titre).fontSize) * dispo / total + "px";
+  }
+  addEventListener("resize", ajusterTitre);
+  ajusterTitre();
+  if (document.fonts) document.fonts.ready.then(ajusterTitre);
+
   // Petit glitch du titre de temps en temps
   (function glitcher() {
     if (ouvert && !reduit && G("effets", "glitchTitre", true)) {

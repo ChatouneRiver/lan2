@@ -18,6 +18,21 @@ window.CONFIG = {
   // Lieu affiché sous la date (laisse "" pour ne rien afficher)
   lieu: "",
 
+  // ═════════════ JEUX AU PROGRAMME ═════════════
+  // Encart sur le côté de l'écran. Un nom par ligne, entre guillemets, suivi d'une virgule.
+  // Laisse la liste vide ([]) pour retirer l'encart.
+  jeux: [
+    "Schedule I",
+    "Chained Beasts",
+    "Sker Ritual",
+    "Project Zomboid"
+  ],
+  panneauJeux: {
+    cote: "droite",          // "droite" ou "gauche" (sur mobile, il se replie toujours en bouton en haut à droite)
+    surbrillance: 1.6,       // un jeu est mis en avant à tour de rôle, toutes les X secondes (0 = jamais)
+    glitch: true,            // un nom bugue de temps en temps
+  },
+
   // ═════════════ COMPTE À REBOURS ═════════════
   compte: {
     arriveeDuree: 20,      // temps pour venir du fond jusqu'à sa taille finale
@@ -185,6 +200,8 @@ window.CONFIG = {
     debloque: "HYPERDRIVE PRÊT",
     finTexte: "",                     // texte affiché sur l'écran éteint ("" = rien)
     rallumer: "↻ Rallumer la télé",
+    jeuxTitre: "Au programme",
+    jeuxBouton: "🎮 Jeux",          // bouton qui ouvre l'encart sur mobile
     jackpot: "JACKPOT !",
     combo: "COMBO x{combo}",
     bandeau: "HYPERDRIVE ✦ ",
